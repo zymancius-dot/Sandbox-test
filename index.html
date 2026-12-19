@@ -20,19 +20,49 @@
   <button id="namuose">Vienas namuose</button>
   <output id="namuBalsai">0</output>
 
+  <p id="ispejimas" role="status" hidden>Naršyklė negali išsaugoti balsų. Atnaujinus puslapį paskutiniai balsai gali dingti.</p>
+
   <script>
     const kopa = document.getElementById("kopa");
     const koposBalsai = document.getElementById("koposBalsai");
 
+    // Atidarius puslapį, atkurti ankstesnį balsų skaičių.
+    try {
+      koposBalsai.value = localStorage.getItem("koposBalsai") ?? "0";
+    } catch {
+      document.getElementById("ispejimas").hidden = false;
+    }
+
     kopa.onclick = function () {
       koposBalsai.value = Number(koposBalsai.value) + 1;
+
+      // Po kiekvieno paspaudimo išsaugoti naują skaičių.
+      try {
+        localStorage.setItem("koposBalsai", koposBalsai.value);
+      } catch {
+        document.getElementById("ispejimas").hidden = false;
+      }
     };
 
     const namuose = document.getElementById("namuose");
     const namuBalsai = document.getElementById("namuBalsai");
 
+    // Atidarius puslapį, atkurti ankstesnį balsų skaičių.
+    try {
+      namuBalsai.value = localStorage.getItem("namuBalsai") ?? "0";
+    } catch {
+      document.getElementById("ispejimas").hidden = false;
+    }
+
     namuose.onclick = function () {
       namuBalsai.value = Number(namuBalsai.value) + 1;
+
+      // Po kiekvieno paspaudimo išsaugoti naują skaičių.
+      try {
+        localStorage.setItem("namuBalsai", namuBalsai.value);
+      } catch {
+        document.getElementById("ispejimas").hidden = false;
+      }
     };
   </script>
 </body>
