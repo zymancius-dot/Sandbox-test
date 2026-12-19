@@ -15,7 +15,25 @@
 <body>
   <h1>Kino klubo balsavimas</h1>
   <p>Kurį filmą žiūrėsime kartu?</p>
-  <button>Kopa</button>
-  <button>Vienas namuose</button>
+  <button id="kopa">Kopa</button>
+  <output id="koposBalsai">0</output>
+  <button id="namuose">Vienas namuose</button>
+  <output id="namuBalsai">0</output>
+
+  <script>
+    const kopa = document.getElementById("kopa");
+    const koposBalsai = document.getElementById("koposBalsai");
+
+    kopa.onclick = function () {
+      koposBalsai.value = Number(koposBalsai.value) + 1;
+    };
+
+    const namuose = document.getElementById("namuose");
+    const namuBalsai = document.getElementById("namuBalsai");
+
+    namuose.onclick = function () {
+      namuBalsai.value = Number(namuBalsai.value) + 1;
+    };
+  </script>
 </body>
 </html>
