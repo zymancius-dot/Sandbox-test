@@ -15,64 +15,68 @@
 <body>
   <h1>Filmų klubo balsavimas</h1>
   <p>Kurį filmą žiūrėsime kartu?</p>
-  <button id="kopa">The Dune</button>
-  <output id="koposBalsai">0</output>
-  <button id="namuose">Vienas namuose</button>
-  <output id="namuBalsai">0</output>
-
-  <p><small>Versija 2 · <span id="busena" role="status">Laukiama</span></small></p>
+  <button id="kopa" disabled>The Dune</button>
+  <output id="koposBalsai" for="kopa">–</output>
+  <button id="namuose" disabled>Vienas namuose</button>
+  <output id="namuBalsai" for="namuose">–</output>
+  <p id="busena" role="status">Jungiamasi prie balsavimo serverio…</p>
+  <button id="retry" hidden>Bandyti dar kartą</button>
 
   <script>
-    const kopa = document.getElementById("kopa");
-    const namuose = document.getElementById("namuose");
-    const koposBalsai = document.getElementById("koposBalsai");
-    const namuBalsai = document.getElementById("namuBalsai");
-    const busena = document.getElementById("busena");
+    const statusLine = document.querySelector('#busena');
+    const retry = document.querySelector('#retry');
+    const films = document.querySelectorAll('button:not(#retry)');
+    let busy = false;
+    let pending = null;
 
-    // Jei naršyklė blokuoja saugyklą, skaičius laikome adreso gale.
-    function atkurti() {
-      const atsarga = location.hash.match(/^#balsai=(\d+),(\d+)$/);
-      if (atsarga) {
-        koposBalsai.value = atsarga[1];
-        namuBalsai.value = atsarga[2];
-        busena.textContent = "Balsai iš adreso";
-        return;
+    async function sync() {
+      if (busy) return;
+      busy = true;
+      retry.hidden = true;
+      const vote = pending;
+      if (vote) {
+        films.forEach(button => button.disabled = true);
+        statusLine.textContent = 'Siunčiama…';
       }
-
       try {
-        koposBalsai.value = localStorage.getItem("koposBalsai") ?? "0";
-        namuBalsai.value = localStorage.getItem("namuBalsai") ?? "0";
-        busena.textContent = "Naršyklės atmintis";
+        const response = await fetch('/votes', {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(8000),
+          ...(vote && {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(vote)
+          })
+        });
+        if (!response.ok) throw new Error();
+        const totals = await response.json();
+        if (!Number.isInteger(totals.kopa) || !Number.isInteger(totals.namuose)) throw new Error();
+        document.querySelector('#koposBalsai').value = totals.kopa;
+        document.querySelector('#namuBalsai').value = totals.namuose;
+        pending = null;
+        films.forEach(button => button.disabled = false);
+        statusLine.textContent = vote ? 'Balsas įskaitytas.' : 'Bendri rezultatai';
       } catch {
-        busena.textContent = "Balsai bus saugomi adrese";
+        films.forEach(button => button.disabled = true);
+        statusLine.textContent = vote ? 'Balso patvirtinti nepavyko. Bandyk dar kartą.' :
+          'Rezultatų atnaujinti nepavyko. Patikrink ryšį su serveriu.';
+        retry.hidden = false;
+      } finally {
+        busy = false;
+        if (!vote && pending) sync();
       }
     }
 
-    function issaugoti() {
-      try {
-        localStorage.setItem("koposBalsai", koposBalsai.value);
-        localStorage.setItem("namuBalsai", namuBalsai.value);
-        if (location.hash.startsWith("#balsai=")) {
-          history.replaceState(null, "", location.href.split("#")[0]);
-        }
-        busena.textContent = "Išsaugota naršyklėje";
-      } catch {
-        location.hash = "balsai=" + koposBalsai.value + "," + namuBalsai.value;
-        busena.textContent = "Išsaugota adrese – palik šį skirtuką atidarytą";
-      }
-    }
-
-    kopa.onclick = function () {
-      koposBalsai.value = Number(koposBalsai.value) + 1;
-      issaugoti();
-    };
-
-    namuose.onclick = function () {
-      namuBalsai.value = Number(namuBalsai.value) + 1;
-      issaugoti();
-    };
-
-    window.addEventListener("pageshow", atkurti);
+    films.forEach(button => button.onclick = () => {
+      if (pending) return;
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+        n => n.toString(16).padStart(2, '0')).join('');
+      pending = {film: button.id, id};
+      sync();
+    });
+    retry.onclick = sync;
+    window.addEventListener('pageshow', () => { if (!pending) sync(); });
+    setInterval(() => { if (!document.hidden && !pending) sync(); }, 3000);
   </script>
 </body>
 </html>
