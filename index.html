@@ -20,50 +20,59 @@
   <button id="namuose">Vienas namuose</button>
   <output id="namuBalsai">0</output>
 
-  <p id="ispejimas" role="status" hidden>Naršyklė negali išsaugoti balsų. Atnaujinus puslapį paskutiniai balsai gali dingti.</p>
+  <p><small>Versija 2 · <span id="busena" role="status">Laukiama</span></small></p>
 
   <script>
     const kopa = document.getElementById("kopa");
+    const namuose = document.getElementById("namuose");
     const koposBalsai = document.getElementById("koposBalsai");
+    const namuBalsai = document.getElementById("namuBalsai");
+    const busena = document.getElementById("busena");
 
-    // Atidarius puslapį, atkurti ankstesnį balsų skaičių.
-    try {
-      koposBalsai.value = localStorage.getItem("koposBalsai") ?? "0";
-    } catch {
-      document.getElementById("ispejimas").hidden = false;
+    // Jei naršyklė blokuoja saugyklą, skaičius laikome adreso gale.
+    function atkurti() {
+      const atsarga = location.hash.match(/^#balsai=(\d+),(\d+)$/);
+      if (atsarga) {
+        koposBalsai.value = atsarga[1];
+        namuBalsai.value = atsarga[2];
+        busena.textContent = "Balsai iš adreso";
+        return;
+      }
+
+      try {
+        koposBalsai.value = localStorage.getItem("koposBalsai") ?? "0";
+        namuBalsai.value = localStorage.getItem("namuBalsai") ?? "0";
+        busena.textContent = "Naršyklės atmintis";
+      } catch {
+        busena.textContent = "Balsai bus saugomi adrese";
+      }
+    }
+
+    function issaugoti() {
+      try {
+        localStorage.setItem("koposBalsai", koposBalsai.value);
+        localStorage.setItem("namuBalsai", namuBalsai.value);
+        if (location.hash.startsWith("#balsai=")) {
+          history.replaceState(null, "", location.href.split("#")[0]);
+        }
+        busena.textContent = "Išsaugota naršyklėje";
+      } catch {
+        location.hash = "balsai=" + koposBalsai.value + "," + namuBalsai.value;
+        busena.textContent = "Išsaugota adrese – palik šį skirtuką atidarytą";
+      }
     }
 
     kopa.onclick = function () {
       koposBalsai.value = Number(koposBalsai.value) + 1;
-
-      // Po kiekvieno paspaudimo išsaugoti naują skaičių.
-      try {
-        localStorage.setItem("koposBalsai", koposBalsai.value);
-      } catch {
-        document.getElementById("ispejimas").hidden = false;
-      }
+      issaugoti();
     };
-
-    const namuose = document.getElementById("namuose");
-    const namuBalsai = document.getElementById("namuBalsai");
-
-    // Atidarius puslapį, atkurti ankstesnį balsų skaičių.
-    try {
-      namuBalsai.value = localStorage.getItem("namuBalsai") ?? "0";
-    } catch {
-      document.getElementById("ispejimas").hidden = false;
-    }
 
     namuose.onclick = function () {
       namuBalsai.value = Number(namuBalsai.value) + 1;
-
-      // Po kiekvieno paspaudimo išsaugoti naują skaičių.
-      try {
-        localStorage.setItem("namuBalsai", namuBalsai.value);
-      } catch {
-        document.getElementById("ispejimas").hidden = false;
-      }
+      issaugoti();
     };
+
+    window.addEventListener("pageshow", atkurti);
   </script>
 </body>
 </html>
